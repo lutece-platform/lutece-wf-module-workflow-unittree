@@ -100,21 +100,8 @@ public abstract class AbstractTaskUnitAssignment extends SimpleTask
         {
             try
             {
-                IUnitSelection unitSelection = fetchUnitSelection( request );
-
-                if ( unitSelection == null )
-                {
-                    throw new AppException( "There is no unit selection" );
-                }
-
-                int nIdUnit = unitSelection.select( resourceHistory.getIdResource( ), resourceHistory.getResourceType( ), request, this );
-
-                Unit unitAssigned = _unitService.getUnit( nIdUnit, false );
-
-                if ( unitAssigned == null )
-                {
-                    throw new AppException( "The target unit does not exist" );
-                }
+                // No target unit: the task fails, so the workflow refuses the action (its transaction is rolled back) and the resource keeps its state
+                Unit unitAssigned = findTargetUnit( resourceHistory.getIdResource( ), resourceHistory.getResourceType( ), request );
 
                 List<UnitAssignment> listUnitAssignment = UnitAssignmentHome.findByResource( resourceHistory.getIdResource( ),
                         resourceHistory.getResourceType( ) );
@@ -382,6 +369,42 @@ public abstract class AbstractTaskUnitAssignment extends SimpleTask
     public void doRemoveTaskInformation( int nIdHistory )
     {
         TaskInformationHome.delete( nIdHistory, getId( ) );
+    }
+
+    /**
+     * Finds the unit the task assigns the resource to. The validation of the manual task form calls it before the action, so that the agent is told when
+     * there is no target unit, and the task calls it again when the action is processed.
+     *
+     * @param nIdResource
+     *            the resource id
+     * @param strResourceType
+     *            the resource type
+     * @param request
+     *            the request which can contain information to select the unit
+     * @return the target unit, never {@code null}
+     * @throws AssignmentNotPossibleException
+     *             if there is no unit selection, if the unit selection cannot select a unit, or if the selected unit does not exist (removed unit, or no
+     *             matching unit for the resource)
+     */
+    public Unit findTargetUnit( int nIdResource, String strResourceType, HttpServletRequest request ) throws AssignmentNotPossibleException
+    {
+        IUnitSelection unitSelection = fetchUnitSelection( request );
+
+        if ( unitSelection == null )
+        {
+            throw new AssignmentNotPossibleException( "There is no unit selection" );
+        }
+
+        int nIdUnit = unitSelection.select( nIdResource, strResourceType, request, this );
+        Unit unit = _unitService.getUnit( nIdUnit, false );
+
+        if ( unit == null )
+        {
+            throw new AssignmentNotPossibleException(
+                    "The target unit " + nIdUnit + " does not exist for the resource " + nIdResource + " of type " + strResourceType );
+        }
+
+        return unit;
     }
 
     /**

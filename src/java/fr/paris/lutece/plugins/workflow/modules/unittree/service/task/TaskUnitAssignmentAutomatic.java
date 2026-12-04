@@ -73,6 +73,11 @@ public class TaskUnitAssignmentAutomatic extends AbstractTaskUnitAssignment
         TaskUnitAssignmentConfig config = getConfig( );
 
         // Here, only one unit selection should be configured
+        if ( config == null || config.getUnitSelections( ).isEmpty( ) )
+        {
+            return null;
+        }
+
         return UnitSelectionService.getInstance( ).find( config.getUnitSelections( ).get( 0 ) );
     }
 
