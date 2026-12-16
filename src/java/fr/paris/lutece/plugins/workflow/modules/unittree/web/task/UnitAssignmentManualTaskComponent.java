@@ -48,10 +48,13 @@ import fr.paris.lutece.plugins.unittree.exception.AssignmentNotPossibleException
 import fr.paris.lutece.plugins.unittree.service.selection.ITaskFormHandler;
 import fr.paris.lutece.plugins.unittree.service.selection.IUnitSelection;
 import fr.paris.lutece.plugins.workflow.modules.unittree.business.assignment.task.config.TaskUnitAssignmentConfig;
+import fr.paris.lutece.plugins.workflow.modules.unittree.service.task.AbstractTaskUnitAssignment;
 import fr.paris.lutece.plugins.workflow.modules.unittree.service.task.selection.UnitSelectionService;
 import fr.paris.lutece.plugins.workflowcore.business.task.ITaskType;
 import fr.paris.lutece.plugins.workflowcore.service.config.ITaskConfigService;
 import fr.paris.lutece.plugins.workflowcore.service.task.ITask;
+import fr.paris.lutece.portal.service.message.AdminMessage;
+import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.util.ReferenceList;
@@ -74,6 +77,9 @@ public class UnitAssignmentManualTaskComponent extends AbstractUnitAssignmentTas
     private static final String TEMPLATE_CONFIG_UNIT_SELECTION = "admin/plugins/workflow/modules/unittree/task_unit_assignment_manual_config_unit_selection.html";
     private static final String TEMPLATE_TASK_FORM = "admin/plugins/workflow/modules/unittree/task_unit_assignment_manual_form.html";
 
+    // Messages
+    private static final String MESSAGE_NO_TARGET_UNIT = "module.workflow.unittree.task_unit_assignment.message.noTargetUnit";
+
     @Inject
     public UnitAssignmentManualTaskComponent( @Named( "workflow-unittree.taskTypeUnitAssignmentManual" ) ITaskType taskType, 
     		                                  @Named( "workflow-unittree.taskUnitAssignmentConfigService" ) ITaskConfigService taskConfigService )
@@ -82,6 +88,38 @@ public class UnitAssignmentManualTaskComponent extends AbstractUnitAssignmentTas
         setTaskConfigService( taskConfigService );
     }
     
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Refuses the action, before the workflow processes it, when the unit the agent chose cannot be the target unit: no assignment mode or no unit
+     * chosen, removed unit, or unit not allowed for the assignment type. The agent gets a message and the resource keeps its state, with no history.
+     * </p>
+     * <p>
+     * Only the manual task is checked here: its target unit comes from the agent's choice. The target unit of the automatic task can depend on the
+     * changes made by the previous tasks of the action, so it is checked when the task is processed, which refuses the action too.
+     * </p>
+     */
+    @Override
+    public String doValidateTask( int nIdResource, String strResourceType, HttpServletRequest request, Locale locale, ITask task )
+    {
+        if ( task instanceof AbstractTaskUnitAssignment taskUnitAssignment )
+        {
+            try
+            {
+                taskUnitAssignment.findTargetUnit( nIdResource, strResourceType, request );
+            }
+            catch( AssignmentNotPossibleException e )
+            {
+                AppLogService.info( "Unit assignment refused for the resource {} of type {} by the task {}: {}", nIdResource, strResourceType, task.getId( ),
+                        e.getMessage( ) );
+
+                return AdminMessageService.getMessageUrl( request, MESSAGE_NO_TARGET_UNIT, AdminMessage.TYPE_STOP );
+            }
+        }
+
+        return null;
+    }
+
     /**
      * {@inheritDoc}
      */

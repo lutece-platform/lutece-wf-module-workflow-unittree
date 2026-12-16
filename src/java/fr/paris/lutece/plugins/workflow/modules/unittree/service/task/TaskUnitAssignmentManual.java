@@ -40,6 +40,7 @@ import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
 
 import fr.paris.lutece.plugins.unittree.service.selection.IUnitSelection;
+import fr.paris.lutece.plugins.workflow.modules.unittree.business.assignment.task.config.TaskUnitAssignmentConfig;
 import fr.paris.lutece.plugins.workflow.modules.unittree.service.task.selection.UnitSelectionService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 
@@ -74,8 +75,10 @@ public class TaskUnitAssignmentManual extends AbstractTaskUnitAssignment
     {
         String strUnitSelectionId = request.getParameter( PARAMETER_UNIT_SELECTION_ID );
 
+        TaskUnitAssignmentConfig config = getConfig( );
+
         // only a selection of the configuration of the task, the ones its form offers
-        if ( strUnitSelectionId == null || !getConfig( ).getUnitSelections( ).contains( strUnitSelectionId ) )
+        if ( strUnitSelectionId == null || config == null || !config.getUnitSelections( ).contains( strUnitSelectionId ) )
         {
             return null;
         }
