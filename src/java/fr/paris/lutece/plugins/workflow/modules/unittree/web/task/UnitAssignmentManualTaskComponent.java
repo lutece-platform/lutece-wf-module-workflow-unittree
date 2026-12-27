@@ -56,7 +56,8 @@ import fr.paris.lutece.plugins.workflowcore.service.task.ITask;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.html.HtmlTemplate;
 
@@ -69,6 +70,7 @@ import fr.paris.lutece.util.html.HtmlTemplate;
 @Named( "workflow-unittree.unitAssignmentManualTaskComponent" )
 public class UnitAssignmentManualTaskComponent extends AbstractUnitAssignmentTaskComponent
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Markers
     private static final String MARK_UNIT_SELECTION_LIST = "list_unit_selection";
     private static final String MARK_UNIT_SELECTION_FORM_LIST = "list_unit_selection_form";
@@ -145,7 +147,7 @@ public class UnitAssignmentManualTaskComponent extends AbstractUnitAssignmentTas
                 catch( AssignmentNotPossibleException e )
                 {
                     // Only logs the exception and continues
-                    AppLogService.error( e );
+                    LOGGER.error( e );
                 }
             }
         }
