@@ -112,7 +112,7 @@ public class UnitAssignmentManualTaskComponent extends AbstractUnitAssignmentTas
             }
             catch( AssignmentNotPossibleException e )
             {
-                AppLogService.info( "Unit assignment refused for the resource {} of type {} by the task {}: {}", nIdResource, strResourceType, task.getId( ),
+                LOGGER.info( "Unit assignment refused for the resource {} of type {} by the task {}: {}", nIdResource, strResourceType, task.getId( ),
                         e.getMessage( ) );
 
                 return AdminMessageService.getMessageUrl( request, MESSAGE_NO_TARGET_UNIT, AdminMessage.TYPE_STOP );
