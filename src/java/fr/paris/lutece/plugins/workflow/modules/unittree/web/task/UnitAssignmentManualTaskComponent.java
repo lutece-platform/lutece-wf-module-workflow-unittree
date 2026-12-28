@@ -146,8 +146,8 @@ public class UnitAssignmentManualTaskComponent extends AbstractUnitAssignmentTas
                 }
                 catch( AssignmentNotPossibleException e )
                 {
-                    // Only logs the exception and continues
-                    LOGGER.error( e );
+                    // This selection is not offered, the others are
+                    LOGGER.info( "Unit selection {} not offered for the resource {} of type {}: {}", strUnitSelectionId, nIdResource, strResourceType, e.getMessage( ) );
                 }
             }
         }
