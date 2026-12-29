@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.unittree.service.task;
 
+import org.apache.logging.log4j.LogManager;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -69,6 +71,7 @@ import fr.paris.lutece.portal.service.util.AppException;
  */
 public abstract class AbstractTaskUnitAssignment extends SimpleTask
 {
+    private static final RepeatedErrorLog NOT_ASSIGNED = new RepeatedErrorLog( LogManager.getLogger( ) );
     public static final int UNSET_ASSIGNED_UNIT_ID = -1;
 
     // Informations
@@ -112,7 +115,7 @@ public abstract class AbstractTaskUnitAssignment extends SimpleTask
                 if ( unitAssignmentType == null )
                 {
                     // Task saved before the assignment type was mandatory: the task configuration must be saved again with a type
-                    throw new AppException( "The assignment type of the task " + getId( ) + " is not configured" );
+                    throw new AssignmentNotPossibleException( "the assignment type of the task is not configured" );
                 }
 
                 UnitAssignment unitAssignment = createUnitAssignment( resourceHistory.getIdResource( ), resourceHistory.getResourceType( ), unitAssignmentType,
@@ -123,7 +126,11 @@ public abstract class AbstractTaskUnitAssignment extends SimpleTask
             }
             catch( AssignmentNotPossibleException e )
             {
-                throw new AppException( e.getMessage( ), e );
+                // the core writes the failed action without the messages: the reason is written here, once for the task
+                String strError = "Task " + getId( ) + ": the resource " + resourceHistory.getIdResource( ) + " of type " + resourceHistory.getResourceType( )
+                        + " is not assigned, the action is refused: " + e.getMessage( );
+                NOT_ASSIGNED.warnWithoutException( String.valueOf( getId( ) ), strError );
+                throw new AppException( strError, e, false );
             }
         }
 
@@ -237,14 +244,17 @@ public abstract class AbstractTaskUnitAssignment extends SimpleTask
      *            the unit assignment already present
      * @param unitAssignmentNew
      *            the new unit assignment
+     * @throws AssignmentNotPossibleException
+     *             if the unit cannot be assigned down
      */
     private void manageUnitAssignments( List<UnitAssignment> listUnitAssignment, UnitAssignment unitAssignmentNew )
+            throws AssignmentNotPossibleException
     {
         List<UnitAssignment> listUnitAssignmentToDeactivate = buildUnitAssignmentListToDeactivate( listUnitAssignment, unitAssignmentNew );
 
         if ( UnitAssignmentType.ASSIGN_DOWN == unitAssignmentNew.getAssignmentType( ) && listUnitAssignmentToDeactivate.isEmpty( ) )
         {
-            throw new AppException( "Cannot assign down to a unit which has not previously been assigned by assign up" );
+            throw new AssignmentNotPossibleException( "Cannot assign down to a unit which has not previously been assigned by assign up" );
         }
 
         deactivateUnitAssignments( listUnitAssignmentToDeactivate );
